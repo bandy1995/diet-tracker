@@ -545,7 +545,7 @@ function toItem(p){
  const n=p.nutriments||{};
  let kcal=nv(n,'energy-kcal_100g');if(kcal==null){const kj=nv(n,'energy-kj_100g')??nv(n,'energy_100g');if(kj!=null)kcal=kj/4.184}
  const name=String(p.product_name_en||p.product_name||p.generic_name||'').trim();
- const brand=(Array.isArray(p.brands)?String(p.brands[0]||''):String(p.brands||'').split(',')[0]).replace(/^[a-z]{2}:/,'').trim();
+ const brand=(Array.isArray(p.brands)?String(p.brands[0]||''):String(p.brands||'').split(',').pop()).replace(/^[a-z]{2}:/,'').trim();
  const full=(brand&&!name.toLowerCase().includes(brand.toLowerCase())?brand+' ':'')+(name||'Unnamed product');
  const nova=+p.nova_group;
  const veg=nv(n,'fruits-vegetables-legumes-estimate-from-ingredients_100g')??nv(n,'fruits-vegetables-nuts-estimate-from-ingredients_100g')??0;
@@ -589,7 +589,7 @@ async function getJSON(url,ms=12000){
 function fallbackManual(name){$('m-name').value=name||'';base=null;$('m-name').scrollIntoView({behavior:'smooth',block:'center'});$('m-kcal').focus()}
 let busy=false;
 async function lookup(code){
- if(busy)return;busy=true;$('b-btn').classList.add('busy');
+ if(busy)return;busy=true;$('b-btn').classList.add('busy');$('t-res').innerHTML='';
  $('t-note').textContent='Barcode '+code+'. Looking it up…';
  let it=null,err=false;
  try{const v=await getJSON(`${OFF}/api/v2/product/${encodeURIComponent(code)}.json?fields=${FIELDS}`);if(v&&v.status===1&&v.product){it=toItem({code,...v.product});cacheFood(it)}}
