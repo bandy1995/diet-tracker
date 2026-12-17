@@ -136,7 +136,7 @@ textarea{width:100%;min-height:120px;font:13px monospace;background:var(--bg);co
 #recentBox h3{margin:16px 0 6px;font-size:14px;color:var(--mute);font-weight:600}
 .daygrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px}
 @media(max-width:900px){.daygrid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 18px;padding-bottom:18px}.ring{width:min(190px,44vw)}.hero .mac{grid-column:1/-1;order:3}}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 18px;padding-bottom:18px}.hero .ring{width:min(190px,44vw)}.hero .mac{grid-column:1/-1;order:3}}
 @media(max-width:520px){.mac{gap:8px}.mrow .lab{font-size:11px}.mrow .lab span:last-child{font-size:12px}}
 .wheels{position:relative;display:flex;justify-content:center;gap:6px;margin:14px auto 4px;max-width:340px;height:220px;-webkit-user-select:none;user-select:none}
 .wheels::before{content:"";position:absolute;left:0;right:0;top:88px;height:44px;border-radius:12px;background:var(--bg);pointer-events:none}
@@ -150,6 +150,39 @@ textarea{width:100%;min-height:120px;font:13px monospace;background:var(--bg);co
 .wh:focus-visible{box-shadow:0 0 0 3px var(--sky);border-radius:12px}
 .wu{position:relative;z-index:1;font-weight:600;color:var(--ink);width:1.4em}
 .wread{text-align:center;color:var(--mute);margin:4px 0 0;font-size:14px}
+.fring{overflow:visible}
+#v-fasting .fastbox{padding-top:34px}
+.ring svg.fire{position:absolute;inset:auto;left:-22%;top:-22%;width:144%;height:144%;transform:none;pointer-events:none;overflow:visible;opacity:0;transition:opacity 1.2s}
+.fring[data-lv="1"] .fire,.fring[data-lv="2"] .fire,.fring[data-lv="3"] .fire,.fring[data-lv="4"] .fire,.fring[data-lv="5"] .fire{opacity:1}
+.fire .fl{transform-box:fill-box;transform-origin:50% 100%;fill:url(#flg);animation:flick var(--d,1s) ease-in-out var(--dl,0s) infinite alternate}
+.fring[data-lv="5"] .fire .fl{fill:url(#flb)}
+.fire g#flames{transform-box:view-box;transform-origin:80px 80px;transform:scale(var(--fs,0));transition:transform 1.5s}
+.fring[data-lv="1"]{--fs:.0}.fring[data-lv="2"]{--fs:.55}.fring[data-lv="3"]{--fs:.8}.fring[data-lv="4"]{--fs:1}.fring[data-lv="5"]{--fs:1.08}
+.fring[data-lv="1"] svg:not(.fire){filter:drop-shadow(0 0 6px rgba(255,140,40,.55))}
+.fring[data-lv="2"] svg:not(.fire){filter:drop-shadow(0 0 10px rgba(255,120,30,.7))}
+.fring[data-lv="3"] svg:not(.fire),.fring[data-lv="4"] svg:not(.fire){filter:drop-shadow(0 0 16px rgba(255,90,20,.85))}
+.fring[data-lv="5"] svg:not(.fire){filter:drop-shadow(0 0 16px rgba(70,140,255,.85))}
+@keyframes flick{0%{transform:scale(.85,.7) skewX(-4deg);opacity:.75}50%{transform:scale(1,1.08) skewX(3deg);opacity:1}100%{transform:scale(.9,.85) skewX(-2deg);opacity:.85}}
+.stagetag{display:inline-block;margin:0 0 6px;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600;background:light-dark(#fff0e6,#3a2112);color:light-dark(#b2400f,#ffb27a)}
+.fwhat{margin:4px 0 8px;font-size:15px}
+.stages{margin-top:22px}.stages h3{margin-top:0}
+.stages ol{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:2px}
+.stages li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 6px;border-radius:10px}
+.stages li .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:var(--line)}
+.stages li.done .ic{background:var(--leaf);color:#fff}
+.stages li.now{background:light-dark(#fff0e6,#2e1d12)}.stages li.now .ic{background:#ff6b2c;color:#fff;animation:pulse 1.6s ease-in-out infinite}
+.stages li b{display:block;font-weight:600}.stages li small{color:var(--mute);font-size:13px}
+.stages li .tm{font-size:13px;color:var(--mute);text-align:right;white-space:nowrap}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,107,44,.5)}50%{box-shadow:0 0 0 7px rgba(255,107,44,0)}}
+#celebrate{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(0,0,0,.55);padding:20px}
+#celebrate[hidden]{display:none!important}
+#celebrate .cbox{background:var(--bg);color:var(--ink);border-radius:22px;padding:26px 22px;max-width:360px;text-align:center;display:grid;gap:8px;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+#celebrate .cfl{font-size:64px;line-height:1;animation:bob 1.2s ease-in-out infinite alternate}
+#celebrate b{font:700 24px Outfit,Inter,sans-serif}
+#celebrate button{margin-top:8px;background:#ff6b2c;border-color:#ff6b2c;color:#fff}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes bob{from{transform:translateY(0) scale(1)}to{transform:translateY(-6px) scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.fire .fl,.stages li.now .ic,#celebrate .cfl,#celebrate .cbox{animation:none}}
 </style>
 </head>
 <body>
@@ -211,12 +244,15 @@ textarea{width:100%;min-height:120px;font:13px monospace;background:var(--bg);co
 
  <section class="view" id="v-fasting">
   <div class="fastbox">
-   <div class="ring fring">
+   <div class="ring fring" id="fRing" data-lv="0">
+    <svg class="fire" id="fire" viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="flg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d1f"/><stop offset=".55" stop-color="#ff8a1f"/><stop offset="1" stop-color="#ffd84a" stop-opacity=".9"/></linearGradient><linearGradient id="flb" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3b5bff"/><stop offset=".55" stop-color="#57b6ff"/><stop offset="1" stop-color="#d8f3ff" stop-opacity=".9"/></linearGradient></defs><g id="flames"></g></svg>
     <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="10"/><circle id="fArc" cx="60" cy="60" r="52" fill="none" stroke="var(--sky)" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 327"/></svg>
     <div class="in"><small id="fState">Not fasting</small><span class="big" id="fClock">0:00:00</span><small id="fGoalTxt"></small></div>
    </div>
    <div>
+    <p class="stagetag" id="fTag" hidden></p>
     <h2 id="fHead">Ready when you are</h2>
+    <p id="fWhat" class="fwhat" hidden></p>
     <p id="fSub" class="note" style="font-size:15px"></p>
     <div class="row">
      <label class="note">Goal<select id="fGoal" style="width:auto"><option value="12">12 h</option><option value="13">13 h</option><option value="14">14 h</option><option value="16">16 h (16:8)</option><option value="18">18 h (18:6)</option><option value="20">20 h (20:4)</option><option value="23">23 h (one meal)</option><option value="24">24 h</option><option value="36">36 h</option></select></label>
@@ -225,6 +261,7 @@ textarea{width:100%;min-height:120px;font:13px monospace;background:var(--bg);co
     <div class="row"><label class="note" style="flex:1">Started at a different time?<input id="fStart" type="datetime-local"></label><button type="button" id="fStartSave">Set start</button></div>
    </div>
   </div>
+  <div class="card stages" id="fStagesCard"><h3>Fasting stages</h3><ol id="fStages"></ol><p class="note">Timings are typical, not exact. They shift with what you last ate (a carb-heavy meal pushes ketosis later), how active you are and your metabolism, and short fasts often don't reach ketosis. Fasting beyond 48 hours should be done with a doctor's guidance.</p></div>
   <div class="stats" id="fStats"></div>
   <div class="grid2">
    <div><h3>Last 14 days</h3><div id="fBars"></div></div>
@@ -315,6 +352,7 @@ textarea{width:100%;min-height:120px;font:13px monospace;background:var(--bg);co
  </section>
 </main>
 <div id="scan" hidden role="dialog" aria-label="Barcode scanner"><video id="scanV" playsinline muted autoplay></video><div class="ret"></div><div class="bar2"><p id="scanMsg">Line the barcode up inside the box</p><div class="row"><button type="button" id="scanTorch" hidden>Torch</button><button type="button" id="scanClose">Close</button></div></div></div>
+<div id="celebrate" hidden role="status" aria-live="polite"><div class="cbox"><div class="cfl" id="cIcon">🔥</div><b id="cTitle"></b><span id="cText"></span><button type="button" id="cOk">Keep going</button></div></div>
 <div id="toast" role="status"><span id="toastTxt"></span><button id="toastUndo">Undo</button></div>
 
 <script>
@@ -435,6 +473,36 @@ let chipList=[];
 function defType(){const h=new Date().getHours()+new Date().getMinutes()/60;return h<11?'Breakfast':h<15?'Lunch':h>=17&&h<21.5?'Dinner':'Snack'}
 function resetForm(){editId=null;$('t-add').textContent='Add to log'}
 
+const STAGES=[
+ {h:0,name:'Digesting',lv:0,icon:'🍽️',what:'Your body is digesting your last meal. Blood sugar and insulin are up, and spare glucose is being stored.'},
+ {h:4,name:'Blood sugar settling',lv:1,icon:'📉',what:'Insulin is falling and your body is running on stored glycogen.'},
+ {h:12,name:'Fat burning',lv:2,icon:'🔥',what:'Glycogen in the liver is running low, so your body is breaking down more fat for fuel.'},
+ {h:18,name:'Ketosis',lv:3,icon:'⚡',what:'The liver is turning fat into ketones. Fat is becoming your main fuel, and for many people hunger starts to ease.',cel:'You\'re entering ketosis'},
+ {h:24,name:'Deep ketosis',lv:4,icon:'🔥',what:'Ketones keep rising and fat is your main fuel. Cell clean-up (autophagy) is thought to increase, though most evidence comes from animal studies.',cel:'Deep ketosis'},
+ {h:48,name:'Extended fast',lv:5,icon:'💙',what:'Ketones now fuel much of the brain. Fasts this long should be done with a doctor\'s guidance.',cel:'48 hours'}
+];
+const stageAt=h=>{let i=0;for(let j=0;j<STAGES.length;j++)if(h>=STAGES[j].h)i=j;return i};
+function buildFlames(){
+ const g=$('flames');if(!g||g.childElementCount)return;let h='';
+ const N=28;for(let i=0;i<N;i++){const a=i/N*360,big=i%2?1:1.35,d=(0.55+((i*37)%10)/22).toFixed(2),dl=(-((i*53)%10)/10).toFixed(2);
+  h+=`<g transform="translate(80,80) rotate(${a}) translate(0,-61)"><path class="fl" style="--d:${d}s;--dl:${dl}s" transform="scale(${big})" d="M0,0 C-6,-3 -6,-10 -2,-15 C-1,-10 1,-12 0,-19 C5,-13 7,-5 0,0Z"/></g>`}
+ g.innerHTML=h;
+}
+let lastLv=-1;
+function celebrate(i){
+ const sg=STAGES[i];if(!sg||!sg.cel)return;
+ $('cIcon').textContent=sg.icon;$('cTitle').textContent=sg.cel;$('cText').textContent=sg.what;$('celebrate').hidden=false;
+ try{navigator.vibrate?.([120,60,120])}catch(e){}
+}
+$('cOk').onclick=()=>{$('celebrate').hidden=true};
+$('celebrate').addEventListener('click',e=>{if(e.target.id==='celebrate')$('celebrate').hidden=true});
+function renderStages(a,h){
+ const now=Date.now();
+ $('fStages').innerHTML=STAGES.map((sg,i)=>{
+  const cur=a?stageAt(h):-1,done=a&&i<cur,on=a&&i===cur,at=a?a.start+sg.h*36e5:0;
+  const tm=!a?(sg.h?sg.h+' h':'Start'):done||on?(i?'reached '+fmtT(at):'started '+fmtT(at)):'in '+dur(at-now)+' · '+fmtT(at)+(new Date(at).toDateString()!==new Date().toDateString()?' '+new Date(at).toLocaleDateString([],{weekday:'short'}):'');
+  return `<li class="${done?'done':on?'now':''}"><span class="ic">${done?'✓':sg.icon}</span><span><b>${sg.name}</b><small>${sg.h?sg.h+'+ hours':'0 to 4 hours'}</small></span><span class="tm">${on?'<b style="color:#ff6b2c">Now</b>':''}${on?'':tm}</span></li>`}).join('');
+}
 function renderFast(){
  const st=S.settings,a=S.active,now=Date.now();
  if(a){
@@ -443,18 +511,27 @@ function renderFast(){
   $('fClock').textContent=clock(el);
   $('fGoalTxt').textContent=Math.min(999,Math.round(el/g*100))+'% of '+a.goal+' h';
   $('fArc').setAttribute('stroke-dasharray',(Math.min(1,el/g)*C)+' '+C);
-  $('fArc').setAttribute('stroke',el>=g?'var(--leaf)':'var(--sky)');
-  const h=el/36e5;
-  $('fHead').textContent=h<4?'Digesting your last meal':h<12?'Settling into the fast':h<16?'Well into your fast':h<24?'Long fast':'Extended fast';
+  const h=el/36e5,si=stageAt(h),sg=STAGES[si],nx=STAGES[si+1];
+  $('fArc').setAttribute('stroke',sg.lv>=5?'#57b6ff':sg.lv>=2?'#ff6b2c':el>=g?'var(--leaf)':'var(--sky)');
+  if(sg.lv!==lastLv){buildFlames();$('fRing').dataset.lv=sg.lv;lastLv=sg.lv}
+  $('fTag').hidden=false;$('fTag').textContent=sg.icon+' Stage '+(si+1)+' of '+STAGES.length+(nx?' · '+nx.name+' in '+dur(a.start+nx.h*36e5-now):'');
+  $('fHead').textContent=sg.name;
+  $('fWhat').hidden=false;$('fWhat').textContent=sg.what;
+  renderStages(a,h);
+  const ak='fast-ann',ann=(()=>{try{return JSON.parse(localStorage.getItem(ak)||'{}')}catch(e){return {}}})();
+  if(ann.start!==a.start){ann.start=a.start;ann.i=si;localStorage.setItem(ak,JSON.stringify(ann))}
+  else if(si>ann.i){ann.i=si;localStorage.setItem(ak,JSON.stringify(ann));celebrate(si)}
   $('fSub').textContent='Started '+fmtD(a.start)+' at '+fmtT(a.start)+'. '+(el<g?'Goal at '+fmtT(a.start+g)+(new Date(a.start+g).getDate()!==new Date().getDate()?' tomorrow':'')+', '+dur(g-el)+' to go.':'You passed your goal '+dur(el-g)+' ago.');
   $('fBtn').textContent='End fast';$('fDiscard').hidden=false;
-  $('fMini').textContent='Fasting '+dur(el)+' of '+a.goal+' h';
+  $('fMini').textContent=sg.icon+' '+sg.name+' · '+dur(el);
  }else{
   const last=fastList()[0];
   $('fState').textContent='Eating window';
   $('fClock').textContent=last?clock(now-last.end):'0:00:00';
   $('fGoalTxt').textContent=last?'since your last fast':'';
   $('fArc').setAttribute('stroke-dasharray','0 '+C);
+  if(lastLv!==0){$('fRing').dataset.lv=0;lastLv=0}
+  $('fTag').hidden=true;$('fWhat').hidden=true;renderStages(null,0);
   $('fHead').textContent='Ready when you are';
   $('fSub').textContent=last?'Last fast: '+dur(last.end-last.start)+', ended '+fmtD(last.end)+' at '+fmtT(last.end)+'.':'Tap Start fast after your last meal. Pick a goal first if you want something other than '+st.fastGoal+' hours.';
   $('fBtn').textContent='Start fast';$('fDiscard').hidden=true;
