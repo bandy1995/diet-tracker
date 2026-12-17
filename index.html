@@ -183,6 +183,7 @@ textarea{width:100%;min-height:120px;font:13px monospace;background:var(--bg);co
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 @keyframes bob{from{transform:translateY(0) scale(1)}to{transform:translateY(-6px) scale(1.08)}}
 @media(prefers-reduced-motion:reduce){.fire .fl,.stages li.now .ic,#celebrate .cfl,#celebrate .cbox{animation:none}}
+.gbtn{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;font-weight:600}
 </style>
 </head>
 <body>
@@ -342,8 +343,10 @@ textarea{width:100%;min-height:120px;font:13px monospace;background:var(--bg);co
     <div class="qp"><span>Whole foods</span><div class="bar"><i style="width:75%;background:var(--leaf)"></i></div><span>15</span></div>
     <div class="qp"><span>Water</span><div class="bar"><i style="width:50%;background:var(--sky)"></i></div><span>10</span></div>
     <p class="note">Calories score full marks within 10% of target either way. Whole foods counts the share of calories from whole or minimally processed food (processed food counts half, ultra-processed counts zero). 80+ is a strong day, 60–79 is decent, under 60 has clear room to improve. This is a guide, not medical advice.</p>
+    <h3 style="margin-top:20px">Your account</h3>
+    <div id="acct" class="card" hidden style="margin-bottom:16px"></div>
     <h3 style="margin-top:20px">Your data</h3>
-    <p class="note" id="dataNote">Your log is saved on this device only, in this browser. Nothing is sent anywhere except barcodes and searches, which go to Open Food Facts. Download a backup now and then, because clearing browser data or losing the phone would lose the log</p>
+    <p class="note" id="dataNote">Signed out, your log is saved in this browser only. Signed in, it is also stored privately in your Google account. Barcodes and searches go to Open Food Facts. Download a backup now and then, because clearing browser data or losing the phone would lose the log</p>
     <div class="row"><button id="copyCsv">Copy meals as CSV</button><button id="copyFast">Copy fasts as CSV</button><button id="copyW">Copy weights as CSV</button></div>
     <div class="row"><button id="bkDown">Download backup</button><label class="btn" tabindex="0" id="bkUpL">Restore a backup<input id="bkUp" type="file" accept="application/json,.json" hidden></label></div>
     <textarea id="copyBox" hidden readonly></textarea>
@@ -396,7 +399,85 @@ const LS='diet-tracker-v1';
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 function loadLocal(){try{const x=JSON.parse(localStorage.getItem(LS)||'null');if(x)S={settings:{...DEF,...x.settings},days:x.days||{},fasts:x.fasts||{},active:x.active||null}}catch(e){}}
 function setSync(t){$('sync').textContent=t}
-function put(){saveLocal();setSync('Saved on this device')}
+
+/* ---------- account sync (Firebase: Google sign-in + Firestore) ---------- */
+// Public web config from the Firebase console. Not a secret: access is enforced by Firestore rules.
+const FB=null;
+let fbAuth=null,fbDb=null,col=null,unsub=null,synced=false,user=null;
+const docFor=id=>id==='settings'?S.settings:id==='active'?(S.active||{start:null}):id.startsWith('d-')?S.days[id.slice(2)]:id.startsWith('f-')?S.fasts[id.slice(2)]:null;
+const allIds=()=>['settings','active',...Object.keys(S.days).map(k=>'d-'+k),...Object.keys(S.fasts).map(k=>'f-'+k)];
+const clean=v=>JSON.parse(JSON.stringify(v));
+function put(id){
+ saveLocal();
+ if(!col||!synced){setSync(user?'Syncing…':FB?'Saved on this device · Sign in to sync':'Saved on this device');return}
+ const ids=id?[id]:allIds();
+ const b=fbDb.batch();
+ for(const i of ids){const v=docFor(i);v?b.set(col.doc(i),clean(v)):b.delete(col.doc(i))}
+ b.commit().then(()=>setSync('Synced to '+(user.email||'your account')),()=>setSync("Couldn't sync. Kept on this device, will retry."));
+}
+function fromSnap(snap){
+ const r={settings:null,days:{},fasts:{},active:null};
+ snap.forEach(d=>{const v=d.data(),id=d.id;if(!v)return;
+  if(id==='settings')r.settings=v;else if(id==='active')r.active=v.start?v:null;else if(id.startsWith('d-'))r.days[id.slice(2)]={meals:[],...v};else if(id.startsWith('f-'))r.fasts[id.slice(2)]=v});
+ return r;
+}
+function onSnap(snap){
+ const r=fromSnap(snap);
+ if(!synced){
+  // first load: merge what is on this device into the account
+  const push=new Set();
+  if(!r.settings){r.settings=S.settings;push.add('settings')}
+  if(!r.active&&S.active){r.active=S.active;push.add('active')}
+  for(const[k,day]of Object.entries(S.days)){
+   const t=r.days[k];
+   if(!t){r.days[k]=day;push.add('d-'+k);continue}
+   const seen=new Set(t.meals.map(m=>m.id)),add=(day.meals||[]).filter(m=>!seen.has(m.id));
+   if(add.length||(day.water||0)>(t.water||0)||(!t.weight&&day.weight)){t.meals=[...t.meals,...add];t.water=Math.max(t.water||0,day.water||0);if(!t.weight&&day.weight)t.weight=day.weight;push.add('d-'+k)}
+  }
+  for(const[k,f]of Object.entries(S.fasts))if(!r.fasts[k]){r.fasts[k]=f;push.add('f-'+k)}
+  S={settings:{...DEF,...r.settings},days:r.days,fasts:r.fasts,active:r.active};
+  synced=true;
+  if(push.size){const b=fbDb.batch();for(const i of push){const v=docFor(i);if(v)b.set(col.doc(i),clean(v))}b.commit().catch(()=>{})}
+ }else S={settings:{...DEF,...(r.settings||S.settings)},days:r.days,fasts:r.fasts,active:r.active};
+ const first=!onSnap.done;onSnap.done=true;saveLocal();fillSettings();if(!S.active)syncGoal();renderAll();if(first)wPrefill();renderAcct();
+ setSync(snap.metadata.fromCache?'Offline · will sync when back online':'Synced to '+(user.email||'your account'));
+}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function fbInit(){
+ if(!FB)return;
+ try{for(const f of['fb/firebase-app-compat.js','fb/firebase-auth-compat.js','fb/firebase-firestore-compat.js'])await loadScript(f)}catch(e){setSync('Saved on this device · offline');return}
+ firebase.initializeApp(FB);fbAuth=firebase.auth();fbDb=firebase.firestore();
+ try{await fbDb.enablePersistence({synchronizeTabs:true})}catch(e){}
+ fbAuth.getRedirectResult().catch(e=>acctErr(e));
+ fbAuth.onAuthStateChanged(u=>{
+  try{unsub&&unsub()}catch(e){}unsub=null;col=null;synced=false;user=u;
+  if(u){setSync('Syncing…');col=fbDb.collection('users').doc(u.uid).collection('docs');unsub=col.onSnapshot({includeMetadataChanges:false},onSnap,e=>{setSync("Couldn't reach your account. Saving on this device.");synced=false})}
+  else setSync('Saved on this device · Sign in to sync');
+  renderAcct();
+ });
+ renderAcct();
+}
+function acctErr(e){if(!e)return;const c=e.code||'';if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return;$('acctMsg').textContent=c==='auth/unauthorized-domain'?'This web address isn\'t allowed in Firebase yet (Authentication › Settings › Authorized domains).':c==='auth/network-request-failed'?'No connection. Try again when you\'re online.':'Sign-in didn\'t work ('+c+'). Try again.'}
+async function signIn(){
+ if(!fbAuth)return;$('acctMsg').textContent='';
+ const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+ try{await fbAuth.signInWithPopup(p)}
+ catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'){try{await fbAuth.signInWithRedirect(p)}catch(e2){acctErr(e2)}}else acctErr(e)}
+}
+async function signOut(){
+ if(!fbAuth)return;
+ try{unsub&&unsub()}catch(e){}unsub=null;col=null;synced=false;
+ await fbAuth.signOut();
+ // the diary is safe in the account; clear this device so the next person starts fresh
+ S={settings:{...DEF},days:{},fasts:{},active:null};saveLocal();try{localStorage.removeItem('fast-ann')}catch(e){}
+ fillSettings();syncGoal();renderAll();wPrefill();toast('Signed out. Your diary is kept in your Google account.');
+}
+function renderAcct(){
+ const box=$('acct');if(!box)return;
+ if(!FB){box.hidden=true;return}box.hidden=false;
+ if(user){box.innerHTML=`<p style="margin:0 0 8px">Signed in as <b>${esc(user.email||user.displayName||'you')}</b>. Your diary syncs to every phone or computer where you sign in, and nobody else can see it.</p><button type="button" id="acctOut">Sign out</button><p class="note" id="acctMsg"></p>`;$('acctOut').onclick=signOut}
+ else{box.innerHTML=`<p style="margin:0 0 8px">Sign in to keep your diary safe and see it on all your devices. Anything logged on this device comes with you.</p><button type="button" class="gbtn" id="acctIn"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Sign in with Google</button><p class="note" id="acctMsg"></p>`;$('acctIn').onclick=signIn}
+}
 
 /* ---------- calculations ---------- */
 const dayOf=k=>S.days[k]||{meals:[],water:0};
@@ -923,7 +1004,9 @@ for(const v of Object.values(S.days))v.meals=v.meals||[];
 resetForm();$('t-type').value=defType();
 $('w-date').value=today();$('w-date').max=today();whBuild();fillSettings();syncGoal();route();renderAll();wPrefill();
 addEventListener('hashchange',()=>{if(location.hash==='#weight')requestAnimationFrame(wPrefill)});
-setSync('Saved on this device');
+setSync(FB?'Saved on this device · Sign in to sync':'Saved on this device');
+fbInit();
+$('sync').style.cursor='pointer';$('sync').onclick=()=>{location.hash='#targets';setTimeout(()=>$('acct')?.scrollIntoView({block:'center'}),50)};
 try{navigator.storage?.persist?.()}catch(e){}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
