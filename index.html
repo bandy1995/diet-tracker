@@ -156,8 +156,8 @@ textarea{width:100%;min-height:120px;font:13px monospace;background:var(--bg);co
 .fring[data-lv="1"] .fire,.fring[data-lv="2"] .fire,.fring[data-lv="3"] .fire,.fring[data-lv="4"] .fire,.fring[data-lv="5"] .fire{opacity:1}
 .fire .fl{transform-box:fill-box;transform-origin:50% 100%;fill:url(#flg);animation:flick var(--d,1s) ease-in-out var(--dl,0s) infinite alternate}
 .fring[data-lv="5"] .fire .fl{fill:url(#flb)}
-.fire g#flames{transform-box:view-box;transform-origin:80px 80px;transform:scale(var(--fs,0));transition:transform 1.5s}
-.fring[data-lv="1"]{--fs:.0}.fring[data-lv="2"]{--fs:.55}.fring[data-lv="3"]{--fs:.8}.fring[data-lv="4"]{--fs:1}.fring[data-lv="5"]{--fs:1.08}
+.fire .fs{transform-box:fill-box;transform-origin:50% 100%;transform:scale(var(--fs,0));transition:transform 1.5s}
+.fring[data-lv="1"]{--fs:.0}.fring[data-lv="2"]{--fs:.5}.fring[data-lv="3"]{--fs:.8}.fring[data-lv="4"]{--fs:1}.fring[data-lv="5"]{--fs:1.08}
 .fring[data-lv="1"] svg:not(.fire){filter:drop-shadow(0 0 6px rgba(255,140,40,.55))}
 .fring[data-lv="2"] svg:not(.fire){filter:drop-shadow(0 0 10px rgba(255,120,30,.7))}
 .fring[data-lv="3"] svg:not(.fire),.fring[data-lv="4"] svg:not(.fire){filter:drop-shadow(0 0 16px rgba(255,90,20,.85))}
@@ -485,7 +485,7 @@ const stageAt=h=>{let i=0;for(let j=0;j<STAGES.length;j++)if(h>=STAGES[j].h)i=j;
 function buildFlames(){
  const g=$('flames');if(!g||g.childElementCount)return;let h='';
  const N=28;for(let i=0;i<N;i++){const a=i/N*360,big=i%2?1:1.35,d=(0.55+((i*37)%10)/22).toFixed(2),dl=(-((i*53)%10)/10).toFixed(2);
-  h+=`<g transform="translate(80,80) rotate(${a}) translate(0,-61)"><path class="fl" style="--d:${d}s;--dl:${dl}s" transform="scale(${big})" d="M0,0 C-6,-3 -6,-10 -2,-15 C-1,-10 1,-12 0,-19 C5,-13 7,-5 0,0Z"/></g>`}
+  h+=`<g transform="translate(80,80) rotate(${a}) translate(0,-59)"><g class="fs"><path class="fl" style="--d:${d}s;--dl:${dl}s" transform="scale(${big})" d="M0,0 C-6,-3 -6,-10 -2,-15 C-1,-10 1,-12 0,-19 C5,-13 7,-5 0,0Z"/></g></g>`}
  g.innerHTML=h;
 }
 let lastLv=-1;
