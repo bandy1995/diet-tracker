@@ -645,13 +645,27 @@ $('b-look').onclick=()=>{const c=$('b-code').value.replace(/\D/g,'');if(c.length
 $('b-code').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('b-look').click()}});
 
 /* ---------- live camera scanner ---------- */
-let stream=null,scanning=false,torchOn=false;
+let stream=null,scanning=false,torchOn=false,scanBusy=false;
+function camHelp(e){
+ const and=/Android/i.test(navigator.userAgent),ios=/iPhone|iPad/i.test(navigator.userAgent);
+ const blocked=e&&(e.name==='NotAllowedError'||e.name==='SecurityError');
+ let h=blocked?'<b>The camera was blocked.</b> ':'<b>Couldn\'t start the camera.</b> ';
+ if(blocked&&and)h+='To fix it once: tap the icon left of the web address, then Permissions (or Site settings) › Camera › <b>Allow</b>, and scan again. If Chrome said another app is drawing over the screen, a chat bubble, screen filter or floating window is on. Turn it off just for that first Allow.';
+ else if(blocked&&ios)h+='Go to Settings › Safari › Camera and choose Allow (or Ask), then scan again.';
+ else if(blocked)h+='Allow the camera for this site in your browser settings, then scan again.';
+ else h+='Another app may be using it. Close it and try again.';
+ $('t-note').innerHTML=h+' Meanwhile, <b>Use a photo</b> works.';
+}
 const sc=document.createElement('canvas');
 async function openScan(){
  if(!navigator.mediaDevices?.getUserMedia){$('t-note').textContent=location.protocol!=='https:'&&location.hostname!=='localhost'?'The live scanner needs the app to be opened over https.':'This browser has no camera access. Use Photo of barcode instead.';return}
- $('scan').hidden=false;$('scanMsg').textContent='Starting the camera…';$('scanTorch').hidden=true;
+ if(stream||scanBusy)return;scanBusy=true;
+ // Ask for the camera before showing the full-screen scanner, so any permission prompt appears over the normal page
+ $('t-note').textContent='Starting the camera…';$('scanTorch').hidden=true;
  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}})}
- catch(e){closeScan();$('t-note').textContent=e&&e.name==='NotAllowedError'?'Camera access was blocked. Allow the camera for this site in your browser settings, or use Photo of barcode.':"Couldn't start the camera. Use Photo of barcode instead.";return}
+ catch(e){scanBusy=false;camHelp(e);return}
+ scanBusy=false;$('t-note').textContent='';
+ $('scan').hidden=false;$('scanMsg').textContent='Starting the camera…';
  const v=$('scanV');v.srcObject=stream;try{await v.play()}catch(e){}
  const tr=stream.getVideoTracks()[0];
  try{const caps=tr.getCapabilities?.()||{};if(caps.torch)$('scanTorch').hidden=false;if(caps.focusMode?.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{})}catch(e){}
