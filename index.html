@@ -125,6 +125,19 @@ textarea{width:100%;min-height:120px;font:13px monospace;background:var(--bg);co
 #scan .row{margin:0;gap:10px;justify-content:center}
 #scan button{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.4)}
 .band{padding-top:env(safe-area-inset-top)}
+.mac{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mrow .lab{display:block;font-size:12px;margin-bottom:5px;line-height:1.25}
+.mrow .lab span{display:block}.mrow .lab span:first-child{opacity:.75}.mrow .lab span:last-child{font-weight:600;font-size:13px}
+.mrow .bar{height:5px}
+.scanbig{width:100%;min-height:68px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:19px;border-radius:14px;background:var(--tom);border-color:var(--tom);color:#fff;box-shadow:0 4px 14px rgba(217,64,42,.28)}
+.scanbig svg{width:30px;height:30px;flex:0 0 auto}
+.alt{display:flex;gap:4px;justify-content:center;margin-top:6px;flex-wrap:wrap}
+.alt button,.alt label.btn{min-height:38px;padding:6px 10px;font-size:14px;color:var(--mute);background:none;border:0;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+#recentBox h3{margin:16px 0 6px;font-size:14px;color:var(--mute);font-weight:600}
+.daygrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px}
+@media(max-width:900px){.daygrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 18px;padding-bottom:18px}.ring{width:min(190px,44vw)}.hero .mac{grid-column:1/-1;order:3}}
+@media(max-width:520px){.mac{gap:8px}.mrow .lab{font-size:11px}.mrow .lab span:last-child{font-size:12px}}
 </style>
 </head>
 <body>
@@ -157,44 +170,24 @@ textarea{width:100%;min-height:120px;font:13px monospace;background:var(--bg);co
 <main class="wrap">
  <section class="view" id="v-today">
   <form id="tell" autocomplete="off">
-   <h2>Add food</h2>
-   <div class="row" style="margin-top:0"><button type="button" class="primary" id="scanBtn">Scan a barcode</button><label class="btn" id="b-btn" tabindex="0">Photo of barcode<input id="b-file" type="file" accept="image/*" capture="environment" hidden></label><button type="button" class="ghost" id="b-type">Type the number</button></div>
+   <button type="button" class="scanbig" id="scanBtn"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10V6a2 2 0 0 1 2-2h4M22 4h4a2 2 0 0 1 2 2v4M28 22v4a2 2 0 0 1-2 2h-4M10 28H6a2 2 0 0 1-2-2v-4"/><path d="M10 10v12M14 10v12M17 10v12M21 10v12" stroke-width="2"/></svg>Scan a barcode</button>
+   <div class="alt"><label class="btn" id="b-btn" tabindex="0">Use a photo<input id="b-file" type="file" accept="image/*" capture="environment" hidden></label><button type="button" id="b-type">Type the number</button></div>
    <div class="row" id="b-man" hidden><input id="b-code" inputmode="numeric" maxlength="14" placeholder="e.g. 5000328657950" aria-label="Barcode number" style="flex:1 1 200px"><button type="button" id="b-look">Look up</button></div>
-   <div class="in2" style="margin-top:12px"><input id="t-text" type="search" maxlength="120" placeholder="Or search, e.g. Warburtons crumpets" aria-label="Search for a food"><select id="t-type" style="width:auto" aria-label="Meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select><button id="t-go" type="submit">Search</button></div>
-   <p class="note" id="t-note">Scan the barcode on a packet, or search by name. Nutrition comes from Open Food Facts, and you check the portion before it's logged.</p>
+   <div class="in2" style="margin-top:12px"><input id="t-text" type="search" maxlength="120" placeholder="Or search the food database" aria-label="Search for a food"><select id="t-type" style="width:auto" aria-label="Meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select><button id="t-go" type="submit">Search</button></div>
+   <p class="note" id="t-note">Nutrition comes from the Open Food Facts database. You set the portion before it's logged.</p>
    <div id="t-res"></div>
+   <div id="recentBox" hidden><h3>Recent</h3><div class="chips" id="recent"></div></div>
    <div id="t-items"></div>
    <div id="tSrc" class="note"></div>
    <div class="row" id="t-act" hidden><button class="primary" id="t-add" type="button">Add to log</button><button class="ghost" id="t-clear" type="button">Discard</button></div>
   </form>
-  <div class="grid2">
-   <div class="card">
-    <h2 id="formTitle">Add manually</h2>
-    <form id="mealForm" autocomplete="off">
-     <div class="fields">
-      <label class="w4">What did you eat?<input id="m-name" placeholder="e.g. chicken burrito bowl with rice and beans" maxlength="120"></label>
-     </div>
-     <div class="chips" id="chips"></div>
-     <span id="aiNote" hidden></span>
-     <div class="fields" style="margin-top:12px">
-      <label>Meal<select id="m-type"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></label>
-      <label>Servings<input id="m-qty" type="number" step="any" inputmode="decimal" min="0" value="1"></label>
-      <label class="w2">Calories (kcal)<input id="m-kcal" type="number" step="any" inputmode="decimal" min="0"></label>
-      <label>Protein g<input id="m-p" type="number" step="any" inputmode="decimal" min="0"></label>
-      <label>Carbs g<input id="m-c" type="number" step="any" inputmode="decimal" min="0"></label>
-      <label>Fat g<input id="m-f" type="number" step="any" inputmode="decimal" min="0"></label>
-      <label>Fiber g<input id="m-fi" type="number" step="any" inputmode="decimal" min="0"></label>
-      <label class="w2">Fruit &amp; veg servings<input id="m-veg" type="number" step="any" inputmode="decimal" min="0"></label>
-      <label class="w2">How processed?<select id="m-proc"><option value="whole">Whole or minimally processed</option><option value="light">Processed (bread, cheese, whey)</option><option value="ultra">Ultra-processed (chips, soda, fast food)</option></select></label>
-     </div>
-     <div class="row"><button class="primary" id="mSave" type="submit">Add to log</button><button type="button" class="ghost" id="mCancel" hidden>Cancel edit</button></div>
-    </form>
-    <p class="note">Quick-add values are approximate for a typical serving. Adjust them to match labels.</p>
-   </div>
+  <div class="daygrid">
    <div>
     <h2 id="mealsTitle">Today's meals</h2>
     <div id="meals"></div>
-    <h3 style="margin-top:24px">Water</h3>
+   </div>
+   <div>
+    <h3>Water</h3>
     <div class="water"><button id="wMinus" aria-label="Remove a glass">−</button><span class="big" id="wNum">0</span><button id="wPlus" aria-label="Add a glass">+</button><div><div class="drops" id="drops"></div><div class="note" id="wNote"></div></div></div>
     <h3 style="margin-top:24px">Weight</h3>
     <div class="row" style="margin-top:0;justify-content:space-between"><span id="tWeight"></span><a href="#weight" style="color:var(--sky);font-weight:600">Log weight</a></div>
@@ -405,9 +398,9 @@ function renderMeals(){
  let h='',last='';
  for(const m of ms){
   if(m.type!==last){h+=`<p class="sec">${esc(m.type)}</p>`;last=m.type}
-  h+=`<div class="meal"><b>${esc(m.name)}</b><span class="k">${fmt(num(m.kcal))}</span><div class="sub"><span>P ${r1(num(m.p))} · C ${r1(num(m.c))} · F ${r1(num(m.f))} · Fiber ${r1(num(m.fi))}</span>${num(m.veg)?`<span>${r1(num(m.veg))} fruit/veg</span>`:''}<span class="tag ${esc(m.proc)}">${esc(PROC[m.proc]||'')}</span><button class="ghost" data-edit="${esc(m.id)}">Edit</button><button class="ghost" data-del="${esc(m.id)}">Delete</button></div></div>`;
+  h+=`<div class="meal"><b>${esc(m.name)}</b><span class="k">${fmt(num(m.kcal))}</span><div class="sub"><span>P ${r1(num(m.p))} · C ${r1(num(m.c))} · F ${r1(num(m.f))} · Fiber ${r1(num(m.fi))}</span>${num(m.veg)?`<span>${r1(num(m.veg))} fruit/veg</span>`:''}<span class="tag ${esc(m.proc)}">${esc(PROC[m.proc]||'')}</span>${m.per?`<button class="ghost" data-edit="${esc(m.id)}">Edit</button>`:''}<button class="ghost" data-del="${esc(m.id)}">Delete</button></div></div>`;
  }
- $('meals').innerHTML=h||'<p class="note">Nothing logged yet. Use the form or a quick-add chip.</p>';
+ $('meals').innerHTML=h||'<p class="note">Nothing logged yet. Scan a barcode or search to add food.</p>';
  const w=day.water||0,wt=S.settings.water;
  $('wNum').textContent=w;
  $('drops').innerHTML=Array.from({length:Math.max(wt,w)},(_,i)=>`<i class="${i<w?'f':''}"></i>`).join('');
@@ -416,24 +409,14 @@ function renderMeals(){
  $('qParts').innerHTML=q?q.parts.map(p=>`<div class="qp"><span>${p.label}</span><div class="bar"><i style="width:${p.v*100}%;background:${p.col}"></i></div><span>${p.pts}/${p.max}</span><span class="qtip">${esc(p.tip)}</span></div>`).join(''):'<p class="note">Your score builds from calories, protein, fiber, fruit and veg, whole foods and water.</p>';
 }
 function renderChips(){
- const qy=$('m-name').value.trim().toLowerCase();
  const seen=new Set(),rec=[];
- const keys=Object.keys(S.days).sort().reverse().slice(0,60);
- for(const k of keys)for(const m of [...S.days[k].meals].sort((a,b)=>b.t-a.t)){const n=m.name.toLowerCase();if(!seen.has(n)){seen.add(n);rec.push({...m,recent:1})}}
- const all=[...rec,...PRESETS.filter(p=>!seen.has(p.name.toLowerCase()))];
- const list=(qy?all.filter(x=>x.name.toLowerCase().includes(qy)):[...rec.slice(0,6),...PRESETS.slice(0,10)]).slice(0,12);
- chipList=list;
- $('chips').innerHTML=list.map((x,i)=>`<button type="button" data-chip="${i}">${esc(x.name)} · ${fmt(num(x.kcal))}</button>`).join('');
+ for(const k of Object.keys(S.days).sort().reverse().slice(0,60))for(const m of [...S.days[k].meals].sort((a,b)=>b.t-a.t)){if(!m.per)continue;const key=m.code||m.food||m.name;if(seen.has(key))continue;seen.add(key);rec.push(m);if(rec.length>=8)break}
+ chipList=rec;$('recentBox').hidden=!rec.length;
+ $('recent').innerHTML=rec.map((x,i)=>`<button type="button" data-chip="${i}">${esc(x.food||x.name)} · ${fmt(num(x.kcal))}</button>`).join('');
 }
 let chipList=[];
-function fill(x,keepName){
- base={kcal:num(x.kcal),p:num(x.p),c:num(x.c),f:num(x.f),fi:num(x.fi),veg:num(x.veg)};
- if(!keepName)$('m-name').value=x.name||'';
- $('m-qty').value=1;$('m-proc').value=PROC[x.proc]?x.proc:'whole';
- for(const f of['kcal','p','c','f','fi','veg'])$('m-'+f).value=r1(base[f]);
-}
 function defType(){const h=new Date().getHours()+new Date().getMinutes()/60;return h<11?'Breakfast':h<15?'Lunch':h>=17&&h<21.5?'Dinner':'Snack'}
-function resetForm(){$('mealForm').reset();base=null;editId=null;$('m-type').value=defType();$('mSave').textContent='Add to log';$('formTitle').textContent='Add manually';$('mCancel').hidden=true;$('aiNote').textContent='';renderChips()}
+function resetForm(){editId=null;$('t-add').textContent='Add to log'}
 
 function renderFast(){
  const st=S.settings,a=S.active,now=Date.now();
@@ -506,25 +489,10 @@ $('toastUndo').onclick=()=>{if(undo)undo();undo=null;$('toast').style.display='n
 
 /* ---------- meals ---------- */
 function saveDay(k,day){S.days[k]=day;put('d-'+k,day);renderAll()}
-$('mealForm').addEventListener('submit',e=>{
- e.preventDefault();
- const name=$('m-name').value.trim();
- if(!name){$('m-name').focus();return}
- const k=view,day=JSON.parse(JSON.stringify(dayOf(k)));
- const m={name,type:$('m-type').value,proc:$('m-proc').value};
- for(const f of['kcal','p','c','f','fi','veg'])m[f]=r1(num($('m-'+f).value));
- if(editId){const i=day.meals.findIndex(x=>x.id===editId);if(i>=0)day.meals[i]={...day.meals[i],...m}}
- else{const now=new Date(),d=pk(k);d.setHours(now.getHours(),now.getMinutes());day.meals.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:d.getTime(),...m})}
- saveDay(k,day);toast(editId?'Meal updated':'Added '+name);resetForm();
-});
-$('mCancel').onclick=resetForm;
-$('m-name').addEventListener('input',renderChips);
-$('m-qty').addEventListener('input',()=>{if(!base)return;const q=num($('m-qty').value);for(const f of['kcal','p','c','f','fi','veg'])$('m-'+f).value=r1(base[f]*q)});
-for(const f of['kcal','p','c','f','fi','veg'])$('m-'+f).addEventListener('input',()=>{base=null});
-$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-chip]');if(!b)return;const x=chipList[+b.dataset.chip];fill(x);$('mSave').focus()});
+$('recent').addEventListener('click',e=>{const b=e.target.closest('[data-chip]');if(!b)return;const m=chipList[+b.dataset.chip];addPend({name:m.food||m.name,per:m.per,g:m.g,code:m.code||'',proc:m.proc,nova:m.nova||null});$('t-note').textContent='Set how much you had, then add it.'});
 $('meals').addEventListener('click',e=>{
  const ed=e.target.closest('[data-edit]'),dl=e.target.closest('[data-del]');
- if(ed){const m=dayOf(view).meals.find(x=>x.id===ed.dataset.edit);if(!m)return;fill(m);base=null;editId=m.id;$('m-type').value=m.type;$('mSave').textContent='Save changes';$('formTitle').textContent='Edit meal';$('mCancel').hidden=false;$('m-name').focus()}
+ if(ed){const m=dayOf(view).meals.find(x=>x.id===ed.dataset.edit);if(!m||!m.per)return;editId=m.id;pend=[];addPend({name:m.food||m.name,per:m.per,g:m.g,code:m.code||'',proc:m.proc,nova:m.nova||null},true);$('t-type').value=m.type;$('t-add').textContent='Save changes';$('t-note').textContent='Change the amount, then save.';$('tell').scrollIntoView({behavior:'smooth',block:'start'})}
  if(dl){const k=view,day=JSON.parse(JSON.stringify(dayOf(k))),i=day.meals.findIndex(x=>x.id===dl.dataset.del);if(i<0)return;const [m]=day.meals.splice(i,1);saveDay(k,day);toast('Deleted '+m.name,()=>{const d2=JSON.parse(JSON.stringify(dayOf(k)));d2.meals.push(m);saveDay(k,d2)})}
 });
 const water=n=>{const k=view,day=JSON.parse(JSON.stringify(dayOf(k)));day.water=Math.max(0,(day.water||0)+n);saveDay(k,day)};
@@ -559,7 +527,8 @@ function calc(x){
  for(const k of['kcal','p','c','f','fi'])x[k]=r1(x.per[k]*s);
  x.veg=x.per.veg>=20?r1(num(x.g)*x.per.veg/100/80):0;
 }
-function addPend(x){
+function addPend(x,keepEdit){
+ if(editId&&!keepEdit){pend=[];resetForm()}
  const it=JSON.parse(JSON.stringify(x));calc(it);pend.push(it);
  if(!$('t-type').dataset.set)$('t-type').value=defType();
  renderPend();
@@ -572,13 +541,16 @@ function renderPend(){
 $('t-items').addEventListener('input',e=>{const i=e.target.dataset.pg;if(i==null)return;const x=pend[+i];x.g=num(e.target.value);calc(x)});
 $('t-items').addEventListener('change',()=>setTimeout(renderPend));
 $('t-items').addEventListener('click',e=>{const b=e.target.closest('[data-prm]');if(b){pend.splice(+b.dataset.prm,1);renderPend()}});
-$('t-clear').onclick=()=>{pend=[];renderPend();$('t-note').textContent=''};
+$('t-clear').onclick=()=>{pend=[];renderPend();resetForm();$('t-note').textContent=''};
 $('t-add').onclick=()=>{
  if(!pend.length)return;
  const k=view,day=JSON.parse(JSON.stringify(dayOf(k))),now=new Date(),d=pk(k);d.setHours(now.getHours(),now.getMinutes());
- for(const x of pend){const m={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:d.getTime(),name:(String(x.name)+(x.per?', '+r1(num(x.g))+' g':'')).slice(0,120),type:$('t-type').value,proc:PROC[x.proc]?x.proc:'light'};for(const f of['kcal','p','c','f','fi','veg'])m[f]=r1(num(x[f]));day.meals.push(m)}
+ const editing=editId;
+ for(const x of pend){const m={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:d.getTime(),food:String(x.name).slice(0,100),name:(String(x.name)+(x.per?', '+r1(num(x.g))+' g':'')).slice(0,120),type:$('t-type').value,proc:PROC[x.proc]?x.proc:'light',code:x.code||'',g:r1(num(x.g)),per:x.per||null,nova:x.nova||null};for(const f of['kcal','p','c','f','fi','veg'])m[f]=r1(num(x[f]));
+  const i=editing?day.meals.findIndex(y=>y.id===editing):-1;
+  if(i>=0)day.meals[i]={...m,id:day.meals[i].id,t:day.meals[i].t};else day.meals.push(m)}
  const n=pend.length,kc=pend.reduce((s,x)=>s+num(x.kcal),0);
- saveDay(k,day);pend=[];renderPend();$('t-note').textContent='Logged '+n+(n>1?' items':' item')+', '+fmt(kc)+' kcal.';
+ saveDay(k,day);pend=[];renderPend();resetForm();$('t-note').textContent=editing?'Updated.':'Logged '+n+(n>1?' items':' item')+', '+fmt(kc)+' kcal.';
 };
 $('t-type').addEventListener('change',()=>{$('t-type').dataset.set=1});
 
@@ -586,7 +558,7 @@ async function getJSON(url,ms=12000){
  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
  try{const r=await fetch(url,{signal:ac.signal,headers:{Accept:'application/json'}});if(!r.ok){const e=new Error('http');e.status=r.status;throw e}return await r.json()}finally{clearTimeout(t)}
 }
-function fallbackManual(name){$('m-name').value=name||'';base=null;$('m-name').scrollIntoView({behavior:'smooth',block:'center'});$('m-kcal').focus()}
+
 let busy=false;
 async function lookup(code){
  if(busy)return;busy=true;$('b-btn').classList.add('busy');$('t-res').innerHTML='';
@@ -595,8 +567,8 @@ async function lookup(code){
  try{const v=await getJSON(`${OFF}/api/v2/product/${encodeURIComponent(code)}.json?fields=${FIELDS}`);if(v&&v.status===1&&v.product){it=toItem({code,...v.product});cacheFood(it)}}
  catch(e){err=e.status!==404;if(foodCache[code])it=foodCache[code]}
  if(it&&it.per){addPend(it);$('t-note').textContent='Barcode '+code+'. Set how much you had, then add it.'+(err?' (Offline: using the saved copy.)':'')}
- else if(it){$('t-note').innerHTML='Found <b>'+esc(it.name)+'</b>, but Open Food Facts has no nutrition for it yet. Enter it below from the label.';fallbackManual(it.name)}
- else $('t-note').textContent=err?"Couldn't reach Open Food Facts. Check your connection and try again.":'Barcode '+code+" isn't in Open Food Facts yet. Try searching by name, or add it below from the label.";
+ else if(it){$('t-note').innerHTML='Found <b>'+esc(it.name)+'</b>, but the database has no nutrition for it yet. Try searching for it by name.';$('t-text').value=it.name;$('t-text').focus()}
+ else $('t-note').textContent=err?"Couldn't reach Open Food Facts. Check your connection and try again.":'Barcode '+code+" isn't in the database yet. Try searching for it by name.";
  busy=false;$('b-btn').classList.remove('busy');
 }
 async function search(q){
@@ -613,9 +585,9 @@ $('tell').addEventListener('submit',async e=>{
  $('t-go').disabled=true;$('t-note').textContent='Searching…';$('t-res').innerHTML='';
  try{
   hits=(await search(q)).slice(0,15);
-  $('t-note').textContent=hits.length?'Pick the closest match. Values are per 100 g.':'No matches with nutrition data. Try other words, or add it manually below.';
+  $('t-note').textContent=hits.length?'Pick the closest match. Values are per 100 g.':'No matches with nutrition data. Try other words, such as the brand and product.';
   $('t-res').innerHTML=hits.map((x,i)=>`<button type="button" class="hit" data-hit="${i}"><b>${esc(x.name)}</b><span>${fmt(x.per.kcal)} kcal</span><small>${esc([x.qty,'P '+r1(x.per.p)+' · C '+r1(x.per.c)+' · F '+r1(x.per.f),PROC[x.proc]].filter(Boolean).join(' · '))}</small></button>`).join('');
- }catch(err){$('t-note').textContent="Couldn't reach Open Food Facts. Check your connection, or add it manually below."}
+ }catch(err){$('t-note').textContent="Couldn't reach the food database. Check your connection and try again."}
  $('t-go').disabled=false;
 });
 $('t-res').addEventListener('click',e=>{const b=e.target.closest('[data-hit]');if(!b)return;const x=hits[+b.dataset.hit];cacheFood(x);addPend(x);$('t-res').innerHTML='';$('t-note').textContent='Set how much you had, then add it.'});
