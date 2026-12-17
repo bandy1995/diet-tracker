@@ -138,6 +138,18 @@ textarea{width:100%;min-height:120px;font:13px monospace;background:var(--bg);co
 @media(max-width:900px){.daygrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 18px;padding-bottom:18px}.ring{width:min(190px,44vw)}.hero .mac{grid-column:1/-1;order:3}}
 @media(max-width:520px){.mac{gap:8px}.mrow .lab{font-size:11px}.mrow .lab span:last-child{font-size:12px}}
+.wheels{position:relative;display:flex;justify-content:center;gap:6px;margin:14px auto 4px;max-width:340px;height:220px;-webkit-user-select:none;user-select:none}
+.wheels::before{content:"";position:absolute;left:0;right:0;top:88px;height:44px;border-radius:12px;background:var(--bg);pointer-events:none}
+.wheels::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(var(--panel),transparent 34%,transparent 66%,var(--panel))}
+.wcol{position:relative;display:flex;align-items:center;gap:2px}
+.wh{position:relative;height:220px;width:74px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;outline:none}
+.wh.narrow{width:52px}
+.wh::-webkit-scrollbar{display:none}
+.wh div{height:44px;line-height:44px;text-align:center;font:600 24px Outfit,Inter,sans-serif;scroll-snap-align:center;color:var(--mute);cursor:pointer}
+.wh div.on{color:var(--ink);font-size:28px}
+.wh:focus-visible{box-shadow:0 0 0 3px var(--sky);border-radius:12px}
+.wu{position:relative;z-index:1;font-weight:600;color:var(--ink);width:1.4em}
+.wread{text-align:center;color:var(--mute);margin:4px 0 0;font-size:14px}
 </style>
 </head>
 <body>
@@ -227,9 +239,14 @@ textarea{width:100%;min-height:120px;font:13px monospace;background:var(--bg);co
     <form id="wForm" class="card" autocomplete="off">
      <div class="fields">
       <label class="w4">Date<input id="w-date" type="date"></label>
-      <label class="w2">Stone<input id="w-st" type="number" step="any" inputmode="numeric" min="0" max="60"></label>
-      <label class="w2">Pounds<input id="w-lb" type="number" step="any" inputmode="decimal" min="0" max="14"></label>
      </div>
+     <input id="w-st" type="hidden"><input id="w-lb" type="hidden">
+     <div class="wheels" id="wheels" aria-label="Weight">
+      <div class="wcol"><div class="wh" id="wh-st" tabindex="0" role="listbox" aria-label="Stone"></div><span class="wu">st</span></div>
+      <div class="wcol"><div class="wh" id="wh-lb" tabindex="0" role="listbox" aria-label="Pounds"></div></div>
+      <div class="wcol"><div class="wh narrow" id="wh-dec" tabindex="0" role="listbox" aria-label="Tenths of a pound"></div><span class="wu">lb</span></div>
+     </div>
+     <p class="wread" id="wRead"></p>
      <div class="row"><button class="primary" type="submit">Save weight</button><span class="note" id="w-msg">One weigh-in per day. Saving again replaces it.</span></div>
     </form>
     <div class="stats" id="wStats" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
@@ -746,7 +763,19 @@ const stlb=lb=>{let st=Math.floor(lb/14),r=r1(lb-st*14);if(r>=14){st++;r=0}retur
 const kgs=lb=>r1(lb*0.45359237)+' kg';
 const dlt=d=>(d>0?'+':d<0?'−':'')+(Math.abs(d)>=14?stlb(Math.abs(d)):r1(Math.abs(d))+' lb');
 const weights=()=>Object.keys(S.days).filter(k=>num(S.days[k].weight)>0).sort().map(k=>({k,lb:num(S.days[k].weight)}));
-function wPrefill(){const k=$('w-date').value,w=num(dayOf(k).weight);if(w){$('w-st').value=Math.floor(w/14);$('w-lb').value=r1(w-Math.floor(w/14)*14)}}
+const WH={st:{el:'wh-st',vals:Array.from({length:37},(_,i)=>i+4)},lb:{el:'wh-lb',vals:Array.from({length:14},(_,i)=>i)},dec:{el:'wh-dec',vals:Array.from({length:10},(_,i)=>i)}};
+const IH=44;
+function whBuild(){for(const[k,w]of Object.entries(WH)){const el=$(w.el);el.innerHTML='<div></div><div></div>'+w.vals.map((v,i)=>`<div data-i="${i}" role="option">${k==='dec'?'.'+v:v}</div>`).join('')+'<div></div><div></div>';
+ let t=null;el.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>whRead(),90);whMark(k)},{passive:true});
+ el.addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(d)whSet(k,+d.dataset.i,true)});
+ el.addEventListener('keydown',e=>{const i=whIdx(k);if(e.key==='ArrowUp'){e.preventDefault();whSet(k,i-1,true)}if(e.key==='ArrowDown'){e.preventDefault();whSet(k,i+1,true)}})}}
+const whIdx=k=>{const w=WH[k];return Math.max(0,Math.min(w.vals.length-1,Math.round($(w.el).scrollTop/IH)))};
+function whMark(k){const i=whIdx(k);for(const d of $(WH[k].el).querySelectorAll('[data-i]'))d.classList.toggle('on',+d.dataset.i===i)}
+function whSet(k,i,smooth){const w=WH[k];i=Math.max(0,Math.min(w.vals.length-1,i));$(w.el).scrollTo({top:i*IH,behavior:smooth?'smooth':'auto'});whMark(k);if(!smooth)whRead()}
+function whRead(){const st=WH.st.vals[whIdx('st')],lb=WH.lb.vals[whIdx('lb')]+WH.dec.vals[whIdx('dec')]/10;$('w-st').value=st;$('w-lb').value=r1(lb);const tot=st*14+lb;$('wRead').textContent=stlb(tot)+' · '+kgs(tot);for(const k in WH)whMark(k)}
+function whShow(lbs){const st=Math.floor(lbs/14);let rest=r1(lbs-st*14);let lb=Math.floor(rest),dec=Math.round((rest-lb)*10);if(dec>9){dec=0;lb++}
+ whSet('st',WH.st.vals.indexOf(Math.max(4,Math.min(40,st))));whSet('lb',lb);whSet('dec',dec);whRead()}
+function wPrefill(){const k=$('w-date').value,w=num(dayOf(k).weight);if(w)return whShow(w);const prev=weights().filter(x=>x.k<=k).pop()||weights().pop();whShow(prev?prev.lb:num(S.settings.goalLb)||168)}
 function renderWeight(){
  const list=weights(),last=list[list.length-1],g=num(S.settings.goalLb);
  const at=k=>{let x=null;for(const w of list)if(w.k<=k)x=w;return x};
@@ -815,7 +844,8 @@ $('bkUpL').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.pre
 loadLocal();
 for(const v of Object.values(S.days))v.meals=v.meals||[];
 resetForm();$('t-type').value=defType();
-$('w-date').value=today();$('w-date').max=today();fillSettings();syncGoal();route();renderAll();wPrefill();
+$('w-date').value=today();$('w-date').max=today();whBuild();fillSettings();syncGoal();route();renderAll();wPrefill();
+addEventListener('hashchange',()=>{if(location.hash==='#weight')requestAnimationFrame(wPrefill)});
 setSync('Saved on this device');
 try{navigator.storage?.persist?.()}catch(e){}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
