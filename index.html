@@ -183,6 +183,9 @@ textarea{width:100%;min-height:120px;font:13px monospace;background:var(--bg);co
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 @keyframes bob{from{transform:translateY(0) scale(1)}to{transform:translateY(-6px) scale(1.08)}}
 @media(prefers-reduced-motion:reduce){.fire .fl,.stages li.now .ic,#celebrate .cfl,#celebrate .cbox{animation:none}}
+.signcard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;margin:0 0 16px;padding:16px 18px;border-radius:16px;background:light-dark(#e9f1ff,#17213a);border:1px solid light-dark(#c9dafc,#2b3b66)}
+.signcard b{display:block;font:700 18px Outfit,Inter,sans-serif}.signcard span{font-size:14px;color:var(--mute)}.signcard .note{grid-column:1/-1;margin:0}.signcard .note:empty{display:none}
+@media(max-width:520px){.signcard{grid-template-columns:minmax(0,1fr)}.signcard .gbtn{justify-content:center;width:100%}}
 .gbtn{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;font-weight:600}
 </style>
 </head>
@@ -215,6 +218,7 @@ textarea{width:100%;min-height:120px;font:13px monospace;background:var(--bg);co
 
 <main class="wrap">
  <section class="view" id="v-today">
+  <div id="signCard" class="signcard" hidden><div><b>Sign in to save your diary</b><span>Keeps it safe and syncs it across your phone and computer. Only you can see it.</span></div><button type="button" class="gbtn" id="signCardBtn"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> Sign in with Google</button><p class="note" id="signCardMsg"></p></div>
   <form id="tell" autocomplete="off">
    <button type="button" class="scanbig" id="scanBtn"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10V6a2 2 0 0 1 2-2h4M22 4h4a2 2 0 0 1 2 2v4M28 22v4a2 2 0 0 1-2 2h-4M10 28H6a2 2 0 0 1-2-2v-4"/><path d="M10 10v12M14 10v12M17 10v12M21 10v12" stroke-width="2"/></svg>Scan a barcode</button>
    <div class="alt"><label class="btn" id="b-btn" tabindex="0">Use a photo<input id="b-file" type="file" accept="image/*" capture="environment" hidden></label><button type="button" id="b-type">Type the number</button></div>
@@ -403,7 +407,7 @@ function setSync(t){$('sync').textContent=t}
 /* ---------- account sync (Firebase: Google sign-in + Firestore) ---------- */
 // Public web config from the Firebase console. Not a secret: access is enforced by Firestore rules.
 const FB={apiKey:"AIzaSyBRIs86y1ow8p4LlXkkfhFp1xQ5vsMFKxM",authDomain:"diet-tracker-9100b.firebaseapp.com",projectId:"diet-tracker-9100b",storageBucket:"diet-tracker-9100b.firebasestorage.app",messagingSenderId:"392003715802",appId:"1:392003715802:web:e6bde3551955e97161dbe3"};
-let fbAuth=null,fbDb=null,col=null,unsub=null,synced=false,user=null;
+let authReady=false,fbAuth=null,fbDb=null,col=null,unsub=null,synced=false,user=null;
 const docFor=id=>id==='settings'?S.settings:id==='active'?(S.active||{start:null}):id.startsWith('d-')?S.days[id.slice(2)]:id.startsWith('f-')?S.fasts[id.slice(2)]:null;
 const allIds=()=>['settings','active',...Object.keys(S.days).map(k=>'d-'+k),...Object.keys(S.fasts).map(k=>'f-'+k)];
 const clean=v=>JSON.parse(JSON.stringify(v));
@@ -450,6 +454,7 @@ async function fbInit(){
  try{await fbDb.enablePersistence({synchronizeTabs:true})}catch(e){}
  fbAuth.getRedirectResult().catch(e=>acctErr(e));
  fbAuth.onAuthStateChanged(u=>{
+  authReady=true;
   try{unsub&&unsub()}catch(e){}unsub=null;col=null;synced=false;user=u;
   if(u){setSync('Syncing…');col=fbDb.collection('users').doc(u.uid).collection('docs');unsub=col.onSnapshot({includeMetadataChanges:false},onSnap,e=>{setSync("Couldn't reach your account. Saving on this device.");synced=false})}
   else setSync('Saved on this device · Sign in to sync');
@@ -457,9 +462,9 @@ async function fbInit(){
  });
  renderAcct();
 }
-function acctErr(e){if(!e)return;const c=e.code||'';if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return;$('acctMsg').textContent=c==='auth/unauthorized-domain'?'This web address isn\'t allowed in Firebase yet (Authentication › Settings › Authorized domains).':c==='auth/network-request-failed'?'No connection. Try again when you\'re online.':'Sign-in didn\'t work ('+c+'). Try again.'}
+function acctErr(e){if(!e)return;const c=e.code||'';if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return;const m=c==='auth/unauthorized-domain'?'This web address isn\'t allowed in Firebase yet (Authentication › Settings › Authorized domains).':c==='auth/network-request-failed'?'No connection. Try again when you\'re online.':'Sign-in didn\'t work ('+c+'). Try again.';for(const id of['acctMsg','signCardMsg']){const el=$(id);if(el)el.textContent=m}}
 async function signIn(){
- if(!fbAuth)return;$('acctMsg').textContent='';
+ if(!fbAuth)return;for(const id of['acctMsg','signCardMsg']){const el=$(id);if(el)el.textContent=''}
  const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
  try{await fbAuth.signInWithPopup(p)}
  catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'){try{await fbAuth.signInWithRedirect(p)}catch(e2){acctErr(e2)}}else acctErr(e)}
@@ -473,6 +478,7 @@ async function signOut(){
  fillSettings();syncGoal();renderAll();wPrefill();toast('Signed out. Your diary is kept in your Google account.');
 }
 function renderAcct(){
+ $('signCard').hidden=!(FB&&fbAuth&&authReady&&!user);
  const box=$('acct');if(!box)return;
  if(!FB){box.hidden=true;return}box.hidden=false;
  if(user){box.innerHTML=`<p style="margin:0 0 8px">Signed in as <b>${esc(user.email||user.displayName||'you')}</b>. Your diary syncs to every phone or computer where you sign in, and nobody else can see it.</p><button type="button" id="acctOut">Sign out</button><p class="note" id="acctMsg"></p>`;$('acctOut').onclick=signOut}
@@ -1005,6 +1011,7 @@ resetForm();$('t-type').value=defType();
 $('w-date').value=today();$('w-date').max=today();whBuild();fillSettings();syncGoal();route();renderAll();wPrefill();
 addEventListener('hashchange',()=>{if(location.hash==='#weight')requestAnimationFrame(wPrefill)});
 setSync(FB?'Saved on this device · Sign in to sync':'Saved on this device');
+$('signCardBtn').onclick=signIn;
 fbInit();
 $('sync').style.cursor='pointer';$('sync').onclick=()=>{location.hash='#targets';setTimeout(()=>$('acct')?.scrollIntoView({block:'center'}),50)};
 try{navigator.storage?.persist?.()}catch(e){}
