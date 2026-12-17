@@ -1,5 +1,5 @@
 // App shell cache so the tracker opens offline. Bump VERSION when files change.
-const VERSION='diet-tracker-v10';
+const VERSION='diet-tracker-v11';
 const SHELL=['./','index.html','zxing.min.js','fb/firebase-app-compat.js','fb/firebase-auth-compat.js','fb/firebase-firestore-compat.js','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

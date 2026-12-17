@@ -402,7 +402,7 @@ function setSync(t){$('sync').textContent=t}
 
 /* ---------- account sync (Firebase: Google sign-in + Firestore) ---------- */
 // Public web config from the Firebase console. Not a secret: access is enforced by Firestore rules.
-const FB=null;
+const FB={apiKey:"AIzaSyBRIs86y1ow8p4LlXkkfhFp1xQ5vsMFKxM",authDomain:"diet-tracker-9100b.firebaseapp.com",projectId:"diet-tracker-9100b",storageBucket:"diet-tracker-9100b.firebasestorage.app",messagingSenderId:"392003715802",appId:"1:392003715802:web:e6bde3551955e97161dbe3"};
 let fbAuth=null,fbDb=null,col=null,unsub=null,synced=false,user=null;
 const docFor=id=>id==='settings'?S.settings:id==='active'?(S.active||{start:null}):id.startsWith('d-')?S.days[id.slice(2)]:id.startsWith('f-')?S.fasts[id.slice(2)]:null;
 const allIds=()=>['settings','active',...Object.keys(S.days).map(k=>'d-'+k),...Object.keys(S.fasts).map(k=>'f-'+k)];
