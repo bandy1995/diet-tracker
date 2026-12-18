@@ -452,7 +452,6 @@ async function fbInit(){
  try{for(const f of['fb/firebase-app-compat.js','fb/firebase-auth-compat.js','fb/firebase-firestore-compat.js'])await loadScript(f)}catch(e){setSync('Saved on this device · offline');return}
  firebase.initializeApp(FB);fbAuth=firebase.auth();fbDb=firebase.firestore();
  try{await fbDb.enablePersistence({synchronizeTabs:true})}catch(e){}
- fbAuth.getRedirectResult().catch(e=>acctErr(e));
  fbAuth.onAuthStateChanged(u=>{
   authReady=true;
   try{unsub&&unsub()}catch(e){}unsub=null;col=null;synced=false;user=u;
@@ -462,12 +461,27 @@ async function fbInit(){
  });
  renderAcct();
 }
-function acctErr(e){if(!e)return;const c=e.code||'';if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return;const m=c==='auth/unauthorized-domain'?'This web address isn\'t allowed in Firebase yet (Authentication › Settings › Authorized domains).':c==='auth/network-request-failed'?'No connection. Try again when you\'re online.':'Sign-in didn\'t work ('+c+'). Try again.';for(const id of['acctMsg','signCardMsg']){const el=$(id);if(el)el.textContent=m}}
+function inApp(){
+ const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua);
+ if(/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Snapchat|LinkedInApp|MicroMessenger|Line\/|TikTok|musical_ly|Twitter|GSA\//i.test(ua))return true;
+ if(ios&&!navigator.standalone&&!/Safari\//.test(ua))return true; // iOS web view inside another app
+ if(/Android/.test(ua)&&/; wv\)/.test(ua))return true; // Android web view
+ return false;
+}
+function showInApp(){
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),br=ios?'Safari':'Chrome';
+ const html=`Google sign-in doesn't work inside apps like WhatsApp or Instagram. Open this page in <b>${br}</b>: ${ios?'tap the Share or ⋯ menu and choose <b>Open in Safari</b>':'tap ⋮ and choose <b>Open in Chrome</b>'}, or copy the link and paste it into ${br}. <button type="button" class="ghost" data-copylink style="min-height:32px;padding:2px 8px;text-decoration:underline">Copy link</button>`;
+ for(const id of['acctMsg','signCardMsg']){const el=$(id);if(el)el.innerHTML=html}
+}
+document.addEventListener('click',async e=>{if(!e.target.closest('[data-copylink]'))return;const u=location.origin+location.pathname;try{await navigator.clipboard.writeText(u);toast('Link copied. Paste it into your browser.')}catch(err){prompt('Copy this link:',u)}});
+function acctErr(e){if(!e)return;const c=e.code||'';if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return;const m=c==='auth/popup-blocked'?(/iPhone|iPad/.test(navigator.userAgent)?'Safari blocked the sign-in window. Tap Sign in with Google again, or turn off Settings › Apps › Safari › Block Pop-ups.':'The browser blocked the sign-in window. Allow pop-ups for this site and tap Sign in again.'):c==='auth/unauthorized-domain'?'This web address isn\'t allowed in Firebase yet (Authentication › Settings › Authorized domains).':c==='auth/network-request-failed'?'No connection. Try again when you\'re online.':'Sign-in didn\'t work ('+c+'). Try again.';for(const id of['acctMsg','signCardMsg']){const el=$(id);if(el)el.textContent=m}}
 async function signIn(){
  if(!fbAuth)return;for(const id of['acctMsg','signCardMsg']){const el=$(id);if(el)el.textContent=''}
  const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+ // Popup only: the redirect flow breaks on Safari/iPhone ("missing initial state") because the app isn't on Firebase Hosting
+ if(inApp()){showInApp();return}
  try{await fbAuth.signInWithPopup(p)}
- catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'){try{await fbAuth.signInWithRedirect(p)}catch(e2){acctErr(e2)}}else acctErr(e)}
+ catch(e){if(e.code==='auth/operation-not-supported-in-this-environment'||e.code==='auth/web-storage-unsupported')showInApp();else acctErr(e)}
 }
 async function signOut(){
  if(!fbAuth)return;
@@ -479,6 +493,7 @@ async function signOut(){
 }
 function renderAcct(){
  $('signCard').hidden=!(FB&&fbAuth&&authReady&&!user);
+ if(!$('signCard').hidden&&inApp()&&!$('signCardMsg').textContent)setTimeout(showInApp);
  const box=$('acct');if(!box)return;
  if(!FB){box.hidden=true;return}box.hidden=false;
  if(user){box.innerHTML=`<p style="margin:0 0 8px">Signed in as <b>${esc(user.email||user.displayName||'you')}</b>. Your diary syncs to every phone or computer where you sign in, and nobody else can see it.</p><button type="button" id="acctOut">Sign out</button><p class="note" id="acctMsg"></p>`;$('acctOut').onclick=signOut}
